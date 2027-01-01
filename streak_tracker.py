@@ -80,6 +80,26 @@ def calculate_streak(check_in_dates: list[str], today: date | None = None) -> in
     return streak
 
 
+def calculate_longest_streak(check_in_dates: list[str]) -> int:
+    """Calculate the longest consecutive-day streak ever recorded for a habit."""
+    if not check_in_dates:
+        return 0
+
+    sorted_days = sorted({date.fromisoformat(day) for day in check_in_dates})
+    longest = 1
+    current = 1
+
+    for previous_day, day in zip(sorted_days, sorted_days[1:]):
+        if day - previous_day == timedelta(days=1):
+            current += 1
+            if current > longest:
+                longest = current
+        else:
+            current = 1
+
+    return longest
+
+
 def format_days(count: int) -> str:
     """Format a day count with singular/plural grammar."""
     return "1 day" if count == 1 else f"{count} days"
@@ -109,12 +129,17 @@ def add_checkin(data_file: Path, habit_name: str, check_in_date: date | None = N
         print(f"Checked in for '{habit}' on {target_str}!")
 
     streak = calculate_streak(dates, today=today)
-    print(f"Current streak: {format_days(streak)} | Total check-ins: {len(dates)}")
+    longest_streak = calculate_longest_streak(dates)
+    print(
+        f"Current streak: {format_days(streak)} | "
+        f"Longest streak: {format_days(longest_streak)} | "
+        f"Total check-ins: {len(dates)}"
+    )
     return 0
 
 
 def show_status(data_file: Path) -> int:
-    """Display the current streak and total check-ins for all habits."""
+    """Display the current streak, longest streak, and total check-ins for all habits."""
     try:
         data = load_data(data_file)
     except ValueError as exc:
@@ -132,33 +157,40 @@ def show_status(data_file: Path) -> int:
     for habit in sorted(data):
         dates = sorted(set(data[habit]))
         streak = calculate_streak(dates, today=today)
+        longest_streak = calculate_longest_streak(dates)
         last_date = dates[-1] if dates else "-"
-        rows.append((habit, format_days(streak), str(len(dates)), last_date))
+        rows.append(
+            (habit, format_days(streak), format_days(longest_streak), str(len(dates)), last_date)
+        )
 
     habit_width = max(len("Habit"), *(len(row[0]) for row in rows))
     streak_width = max(len("Current Streak"), *(len(row[1]) for row in rows))
-    total_width = max(len("Total Check-ins"), *(len(row[2]) for row in rows))
-    last_width = max(len("Last Check-in"), *(len(row[3]) for row in rows))
+    longest_width = max(len("Longest Streak"), *(len(row[2]) for row in rows))
+    total_width = max(len("Total Check-ins"), *(len(row[3]) for row in rows))
+    last_width = max(len("Last Check-in"), *(len(row[4]) for row in rows))
 
     header = (
         f"{'Habit':<{habit_width}}  "
         f"{'Current Streak':<{streak_width}}  "
+        f"{'Longest Streak':<{longest_width}}  "
         f"{'Total Check-ins':<{total_width}}  "
         f"{'Last Check-in':<{last_width}}"
     )
     divider = (
         f"{'-' * habit_width}  "
         f"{'-' * streak_width}  "
+        f"{'-' * longest_width}  "
         f"{'-' * total_width}  "
         f"{'-' * last_width}"
     )
 
     print(header)
     print(divider)
-    for habit, streak_text, total_text, last_date in rows:
+    for habit, streak_text, longest_text, total_text, last_date in rows:
         print(
             f"{habit:<{habit_width}}  "
             f"{streak_text:<{streak_width}}  "
+            f"{longest_text:<{longest_width}}  "
             f"{total_text:>{total_width}}  "
             f"{last_date:<{last_width}}"
         )
