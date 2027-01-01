@@ -6,6 +6,7 @@ A simple, beginner-friendly command-line app for tracking daily habits like read
 
 - Add a daily check-in for any habit (with optional custom dates).
 - View each habit's current streak, longest streak, total check-ins, and last check-in date.
+- Remove a habit or undo a single check-in date without manually editing JSON.
 - Automatically prevents duplicate check-ins for the same habit on the same day.
 - Stores all data locally in `streaks.json` with zero external dependencies.
 
@@ -70,6 +71,20 @@ Habit    Current Streak  Longest Streak  Total Check-ins  Last Check-in
 -------  --------------  --------------  ---------------  -------------
 reading  2 days          2 days                        2  2027-01-01
 walking  1 day           1 day                         1  2027-01-01
+```
+
+### Remove a habit or undo a check-in
+
+Remove a single check-in date:
+
+```bash
+python streak_tracker.py remove reading --date 2026-12-31
+```
+
+Or remove a habit completely (including its history):
+
+```bash
+python streak_tracker.py remove reading
 ```
 
 ### Use a custom JSON data file

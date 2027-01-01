@@ -138,6 +138,41 @@ def add_checkin(data_file: Path, habit_name: str, check_in_date: date | None = N
     return 0
 
 
+def remove_habit(data_file: Path, habit_name: str, check_in_date: date | None = None) -> int:
+    """Remove a single check-in date or an entire habit."""
+    try:
+        habit = normalize_habit(habit_name)
+        data = load_data(data_file)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+
+    if habit not in data:
+        print(f"Error: Habit '{habit}' not found.", file=sys.stderr)
+        return 1
+
+    if check_in_date is None:
+        del data[habit]
+        save_data(data_file, data)
+        print(f"Removed habit '{habit}'.")
+        return 0
+
+    target_str = check_in_date.isoformat()
+    dates = sorted(set(data[habit]))
+    if target_str not in dates:
+        print(f"Error: No check-in found for '{habit}' on {target_str}.", file=sys.stderr)
+        return 1
+
+    dates.remove(target_str)
+    if dates:
+        data[habit] = dates
+    else:
+        del data[habit]
+    save_data(data_file, data)
+    print(f"Removed check-in for '{habit}' on {target_str}.")
+    return 0
+
+
 def show_status(data_file: Path) -> int:
     """Display the current streak, longest streak, and total check-ins for all habits."""
     try:
@@ -233,6 +268,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="Show each habit's current streak and total check-ins.",
     )
 
+    remove_parser = subparsers.add_parser(
+        "remove",
+        help="Remove a habit or a single check-in date.",
+    )
+    remove_parser.add_argument(
+        "habit",
+        help="Name of the habit to remove.",
+    )
+    remove_parser.add_argument(
+        "--date",
+        type=parse_date,
+        default=None,
+        help="Optional check-in date to remove (YYYY-MM-DD). Omit to remove the entire habit.",
+    )
+
     return parser
 
 
@@ -243,6 +293,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "checkin":
         return add_checkin(args.data, args.habit, args.date)
+
+    if args.command == "remove":
+        return remove_habit(args.data, args.habit, args.date)
 
     return show_status(args.data)
 
